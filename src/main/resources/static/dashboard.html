@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard – ParkPilot</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+    <header>
+        <div class="navbar">
+            <a href="dashboard.html" class="logo">Park<span>Pilot</span></a>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="parking-lots.html">Search Parking</a></li>
+                <li><a href="booking-history.html">My Bookings</a></li>
+                <li><button id="theme-toggle-btn" class="theme-toggle">🌙 Dark Mode</button></li>
+                <li><button onclick="clearSession()" class="btn-secondary" style="border-color:#ef4444;color:#ef4444">Log Out</button></li>
+            </ul>
+        </div>
+    </header>
+
+    <!-- Loading Spinner -->
+    <div id="loader" class="spinner-container" style="display: none;">
+        <div class="spinner"></div>
+    </div>
+
+    <div class="dashboard-wrapper">
+        <div class="welcome-banner">
+            <div class="welcome-text">
+                <h1>Welcome Back, <span id="user-name">User</span>!</h1>
+                <p>Monitor your active parking slots, reservations, and register vehicles.</p>
+            </div>
+            <div>
+                <a href="parking-lots.html" class="btn-primary" style="background-color: var(--accent-teal-light)">Find Parking Lot</a>
+            </div>
+        </div>
+
+        <!-- Metrics Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">📅</div>
+                <div class="stat-info">
+                    <span class="stat-value" id="total-bookings-stat">0</span>
+                    <span class="stat-label">Total Bookings</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div class="stat-info">
+                    <span class="stat-value" id="active-reservations-stat">0</span>
+                    <span class="stat-label">Active Tickets</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⏳</div>
+                <div class="stat-info">
+                    <span class="stat-value" id="pending-payments-stat">0</span>
+                    <span class="stat-label">Unpaid Reservations</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main section split -->
+        <div class="main-section">
+            <!-- Booking history list -->
+            <div class="section-card">
+                <div class="section-header">
+                    <h2>Recent Bookings</h2>
+                    <a href="booking-history.html" style="color:var(--accent-teal);font-weight:600;font-size:0.9rem">View All</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Booking ID</th>
+                                <th>Location</th>
+                                <th>Arrival Time</th>
+                                <th>Exit Time</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Vehicles section -->
+            <div class="section-card" style="display:flex;flex-direction:column;gap:1.5rem">
+                <div class="section-header" style="margin-bottom:0;padding-bottom:0.8rem">
+                    <h2>My Vehicles</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Plate Number</th>
+                                <th>Type</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vehicle-list">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <form id="vehicle-form" style="border-top:1px solid var(--border-color);padding-top:1.2rem">
+                    <h3 style="font-size:1.1rem;margin-bottom:1rem;color:var(--accent-teal)">Add New Vehicle</h3>
+                    <div class="form-group">
+                        <label for="vehicleNumber">Registration Number</label>
+                        <input type="text" id="vehicleNumber" placeholder="e.g. MH-12-AB-1234" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="vehicleType">Vehicle Type</label>
+                        <select id="vehicleType" required>
+                            <option value="CAR">Car</option>
+                            <option value="BIKE">Bike</option>
+                            <option value="EV">Electric Vehicle</option>
+                            <option value="TRUCK">Truck</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-primary" style="width:100%">Register Vehicle</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Edit Profile Form -->
+        <div class="section-card">
+            <div class="section-header">
+                <h2>Manage Profile Settings</h2>
+            </div>
+            <form id="profile-form" style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="phone">Phone Number</label>
+                    <input type="text" id="phone">
+                </div>
+                <div class="form-group">
+                    <label for="password">Change Password (Leave blank to keep same)</label>
+                    <input type="password" id="password" placeholder="••••••••">
+                </div>
+                <div style="grid-column:1/-1;text-align:right">
+                    <button type="submit" class="btn-primary" style="padding:0.75rem 2rem">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-content">
+            <div class="footer-title">ParkPilot – Smart Parking Reservation System</div>
+            <div class="footer-dev">Developed By: Shravani & Jitesh</div>
+            <div class="footer-copyright">© 2026 ParkPilot. All Rights Reserved.</div>
+        </div>
+    </footer>
+
+    <script src="js/auth.js"></script>
+    <script src="js/dashboard.js"></script>
+</body>
+</html>

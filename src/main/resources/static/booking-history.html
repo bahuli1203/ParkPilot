@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booking History – ParkPilot</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+    <header>
+        <div class="navbar">
+            <a href="dashboard.html" class="logo">Park<span>Pilot</span></a>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="parking-lots.html">Search Parking</a></li>
+                <li><a href="booking-history.html">My Bookings</a></li>
+                <li><button onclick="clearSession()" class="btn-secondary" style="border-color:#ef4444;color:#ef4444">Log Out</button></li>
+            </ul>
+        </div>
+    </header>
+
+    <!-- Loading Spinner -->
+    <div id="loader" class="spinner-container" style="display: none;">
+        <div class="spinner"></div>
+    </div>
+
+    <div class="dashboard-wrapper">
+        <div class="section-card">
+            <div class="section-header">
+                <h2>All Reservations History</h2>
+                <p style="color:var(--text-secondary)">Complete chronological log of your booked, cancelled, and completed parking slots</p>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Booking ID</th>
+                            <th>Location</th>
+                            <th>Arrival Time</th>
+                            <th>Exit Time</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-table-body">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-content">
+            <div class="footer-title">ParkPilot – Smart Parking Reservation System</div>
+            <div class="footer-dev">Developed By: Shravani & Jitesh</div>
+            <div class="footer-copyright">© 2026 ParkPilot. All Rights Reserved.</div>
+        </div>
+    </footer>
+
+    <script src="js/auth.js"></script>
+    <script src="js/dashboard.js"></script>
+</body>
+</html>

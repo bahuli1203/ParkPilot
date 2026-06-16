@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Dashboard – ParkPilot</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+    <header>
+        <div class="navbar">
+            <a href="security-dashboard.html" class="logo">Park<span>Pilot</span> Security</a>
+            <ul class="nav-links">
+                <li><a href="security-dashboard.html">Checkpoints</a></li>
+                <li><button onclick="clearSession()" class="btn-secondary" style="border-color:#ef4444;color:#ef4444">Log Out</button></li>
+            </ul>
+        </div>
+    </header>
+
+    <!-- Loading Spinner -->
+    <div id="loader" class="spinner-container" style="display: none;">
+        <div class="spinner"></div>
+    </div>
+
+    <div class="dashboard-wrapper">
+        <div class="welcome-banner" style="background: linear-gradient(135deg, #0d1b2a, #008080)">
+            <div class="welcome-text">
+                <h1>Gate Checkpoint Terminal</h1>
+                <p>Verify scanned reservation QR codes and record vehicle check-ins/exits instantly.</p>
+            </div>
+        </div>
+
+        <div class="main-section">
+            <!-- QR Verification Panel -->
+            <div class="section-card">
+                <div class="section-header">
+                    <h2>Verify Scanned Ticket</h2>
+                </div>
+                
+                <div class="search-bar" style="margin-bottom: 2rem">
+                    <input type="number" id="qr-scan-input" placeholder="Scan QR or enter Reservation ID (e.g. 1)...">
+                    <button class="btn-primary" id="qr-verify-btn" style="padding:0.75rem 2rem">Verify Ticket</button>
+                </div>
+
+                <!-- Verified Ticket Details Panel -->
+                <div id="ticket-result-panel" style="display: none; border: 1px solid var(--border-color); border-radius: var(--border-radius); padding: 1.5rem; background-color: var(--bg-secondary)">
+                    <h3 style="color:var(--accent-navy); margin-bottom:1rem; border-bottom:1px solid var(--border-color); padding-bottom:0.5rem">Ticket Verification Result</h3>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: 0.95rem; margin-bottom: 1.5rem">
+                        <div><span style="color:var(--text-secondary)">Reservation:</span> <strong id="res-id-display">-</strong></div>
+                        <div><span style="color:var(--text-secondary)">Status:</span> <span class="badge" id="res-status-display">-</span></div>
+                        <div><span style="color:var(--text-secondary)">Driver Name:</span> <strong id="res-driver-display">-</strong></div>
+                        <div><span style="color:var(--text-secondary)">Lot Location:</span> <strong id="res-lot-display">-</strong></div>
+                        <div><span style="color:var(--text-secondary)">Slot Assigned:</span> <strong id="res-slot-display">-</strong></div>
+                        <div><span style="color:var(--text-secondary)">Arrival window:</span> <span id="res-arrival-display" style="font-weight:500">-</span></div>
+                    </div>
+                    <div style="display:flex; gap:1rem" id="gate-actions-div">
+                        <!-- Action buttons will inject here dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Occupancy Logs -->
+            <div class="section-card">
+                <div class="section-header">
+                    <h2>Live Checkpoint Log</h2>
+                </div>
+                <div style="max-height: 350px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem" id="checkpoint-logs-list">
+                    <div style="text-align:center; color:var(--text-secondary); padding: 2rem">No log activities recorded yet.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-content">
+            <div class="footer-title">ParkPilot – Smart Parking Reservation System</div>
+            <div class="footer-dev">Developed By: Shravani & Jitesh</div>
+            <div class="footer-copyright">© 2026 ParkPilot. All Rights Reserved.</div>
+        </div>
+    </footer>
+
+    <!-- WebSocket CDNs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+
+    <script src="js/auth.js"></script>
+    <script src="js/websocket.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const role = localStorage.getItem("role");
+            if (role !== "SECURITY" && role !== "ADMIN") {
+                window.location.href = "login.html";
+                return;
+            }
+
+            document.getElementById("qr-verify-btn").addEventListener("click", verifyScannedCode);
+            document.getElementById("qr-scan-input").addEventListener("keypress", (e) => {
+                if (e.key === 'Enter') verifyScannedCode();
+            });
+
+            // WebSocket live connection to log gate actions
+            connectWebSocket({
+                onOccupancyUpdate: (message) => {
+                    logGateActivity(message);
+                }
+            });
+        });
+
+        async function verifyScannedCode() {
+            const resId = document.getElementById("qr-scan-input").value;
+            if (!resId) return;
+
+            showLoader();
+            try {
+                const res = await fetch(`${API_BASE}/security/verify-qr`, {
+                    method: "POST",
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({ reservationId: parseInt(resId) })
+                });
+                const result = await res.json();
+                
+                const panel = document.getElementById("ticket-result-panel");
+                if (result.success) {
+                    const ticket = result.data;
+                    document.getElementById("res-id-display").innerText = `#RES-${ticket.id}`;
+                    document.getElementById("res-driver-display").innerText = ticket.userName;
+                    document.getElementById("res-lot-display").innerText = ticket.parkingLotName;
+                    document.getElementById("res-slot-display").innerText = ticket.slotNumber;
+                    document.getElementById("res-arrival-display").innerText = formatDateTime(ticket.startTime) + " - " + formatDateTime(ticket.endTime);
+
+                    const statusEl = document.getElementById("res-status-display");
+                    statusEl.innerText = ticket.reservationStatus;
+                    let badgeClass = "badge-warning";
+                    if (ticket.reservationStatus === 'CONFIRMED') badgeClass = "badge-success";
+                    if (ticket.reservationStatus === 'CANCELLED') badgeClass = "badge-danger";
+                    if (ticket.reservationStatus === 'COMPLETED') badgeClass = "badge-info";
+                    statusEl.className = `badge ${badgeClass}`;
+
+                    // Set Gate actions based on status
+                    const actionsDiv = document.getElementById("gate-actions-div");
+                    if (ticket.reservationStatus === 'CONFIRMED') {
+                        actionsDiv.innerHTML = `
+                            <button class="btn-primary" style="flex:1" onclick="checkInVehicle(${ticket.id})">Record Entry (Check-In)</button>
+                        `;
+                    } else if (ticket.reservationStatus === 'COMPLETED') {
+                        actionsDiv.innerHTML = `<p style="color:var(--text-secondary);font-style:italic">Reservation is completed.</p>`;
+                    } else if (ticket.reservationStatus === 'CANCELLED') {
+                        actionsDiv.innerHTML = `<p style="color:#ef4444;font-weight:bold">Ticket has been CANCELLED.</p>`;
+                    } else {
+                        // Pending check-in but might not be paid
+                        actionsDiv.innerHTML = `
+                            <div style="display:flex;flex-direction:column;gap:5px">
+                                <p style="color:#ef4444;font-weight:600">Awaiting payment completion.</p>
+                                <button class="btn-secondary" style="padding:0.4rem 1rem" onclick="checkInVehicle(${ticket.id})">Force Entry Override</button>
+                            </div>
+                        `;
+                    }
+
+                    panel.style.display = "block";
+                } else {
+                    panel.style.display = "none";
+                    showToast(result.message || "Ticket verification failed", "error");
+                }
+            } catch (err) {
+                showToast("Server connection error", "error");
+            } finally {
+                hideLoader();
+            }
+        }
+
+        async function checkInVehicle(resId) {
+            showLoader();
+            try {
+                const res = await fetch(`${API_BASE}/security/entry`, {
+                    method: "POST",
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({ reservationId: resId })
+                });
+                const result = await res.json();
+                if (result.success) {
+                    showToast("Vehicle Entry Recorded successfully!");
+                    verifyScannedCode(); // Refresh status panel
+                    // Inject Exit button
+                    document.getElementById("gate-actions-div").innerHTML = `
+                        <button class="btn-primary" style="flex:1;background-color:#f59e0b" onclick="checkOutVehicle(${resId})">Record Exit (Check-Out)</button>
+                    `;
+                } else {
+                    showToast(result.message || "Failed to record check-in", "error");
+                }
+            } catch (err) {
+                showToast("Server connection error", "error");
+            } finally {
+                hideLoader();
+            }
+        }
+
+        async function checkOutVehicle(resId) {
+            showLoader();
+            try {
+                const res = await fetch(`${API_BASE}/security/exit`, {
+                    method: "POST",
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({ reservationId: resId })
+                });
+                const result = await res.json();
+                if (result.success) {
+                    showToast("Vehicle Exit Recorded successfully!");
+                    verifyScannedCode(); // Refresh status panel
+                } else {
+                    showToast(result.message || "Failed to record check-out", "error");
+                }
+            } catch (err) {
+                showToast("Server connection error", "error");
+            } finally {
+                hideLoader();
+            }
+        }
+
+        function logGateActivity(msg) {
+            const list = document.getElementById("checkpoint-logs-list");
+            const first = list.querySelector("div");
+            if (first && first.innerText.includes("No log activities")) {
+                list.innerHTML = "";
+            }
+
+            const item = document.createElement("div");
+            item.style.padding = "0.75rem";
+            item.style.backgroundColor = "var(--bg-primary)";
+            item.style.border = "1px solid var(--border-color)";
+            item.style.borderRadius = "8px";
+            item.style.fontSize = "0.85rem";
+            item.style.display = "flex";
+            item.style.justifyContent = "space-between";
+
+            const time = new Date().toLocaleTimeString();
+            item.innerHTML = `
+                <span>${msg}</span>
+                <span style="color:var(--text-secondary)">${time}</span>
+            `;
+
+            list.insertBefore(item, list.firstChild);
+        }
+
+        function formatDateTime(isoStr) {
+            if (!isoStr) return "-";
+            const date = new Date(isoStr);
+            return date.toLocaleString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            });
+        }
+    </script>
+</body>
+</html>

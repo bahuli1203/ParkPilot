@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reservation Ticket – ParkPilot</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <style>
+        .ticket-card {
+            background-color: var(--bg-primary);
+            border: 2px solid var(--border-color);
+            border-radius: var(--border-radius);
+            max-width: 500px;
+            margin: 2rem auto;
+            box-shadow: var(--card-shadow);
+            overflow: hidden;
+        }
+        .ticket-header {
+            background-color: var(--accent-navy);
+            color: #ffffff;
+            padding: 1.5rem;
+            text-align: center;
+        }
+        .ticket-body {
+            padding: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+        }
+        .qr-img {
+            width: 220px;
+            height: 220px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 5px;
+            background-color: #ffffff;
+        }
+        .ticket-details {
+            width: 100%;
+            border-top: 1px dashed var(--border-color);
+            padding-top: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            font-size: 0.95rem;
+        }
+        .ticket-row {
+            display: flex;
+            justify-content: space-between;
+        }
+        .ticket-label {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        .ticket-value {
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            .ticket-card, .ticket-card * {
+                visibility: visible;
+            }
+            .ticket-card {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                border: none;
+                box-shadow: none;
+            }
+            header, footer, .btn-container {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="navbar">
+            <a href="dashboard.html" class="logo">Park<span>Pilot</span></a>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="parking-lots.html">Search Parking</a></li>
+                <li><a href="booking-history.html">My Bookings</a></li>
+                <li><button onclick="clearSession()" class="btn-secondary" style="border-color:#ef4444;color:#ef4444">Log Out</button></li>
+            </ul>
+        </div>
+    </header>
+
+    <div class="dashboard-wrapper">
+        <div class="ticket-card">
+            <div class="ticket-header">
+                <h2 style="font-size:1.5rem">PARKING RESERVATION TICKET</h2>
+                <p style="font-size:0.85rem;opacity:0.8;margin-top:0.25rem">Present this QR code at the gate scanner</p>
+            </div>
+            
+            <div class="ticket-body">
+                <div id="qr-container">
+                    <img id="ticket-qr" src="" alt="QR Code Ticket" class="qr-img" onerror="this.src='https://placehold.co/250x250?text=QR+Loading'">
+                </div>
+
+                <span class="badge badge-warning" id="ticket-status" style="font-size: 0.9rem; padding: 0.4rem 1.2rem">PENDING</span>
+
+                <div class="ticket-details">
+                    <div class="ticket-row">
+                        <span class="ticket-label">Reservation ID:</span>
+                        <span class="ticket-value" id="ticket-id">-</span>
+                    </div>
+                    <div class="ticket-row">
+                        <span class="ticket-label">Location:</span>
+                        <span class="ticket-value" id="ticket-location">-</span>
+                    </div>
+                    <div class="ticket-row">
+                        <span class="ticket-label">Slot Assigned:</span>
+                        <span class="ticket-value" id="ticket-slot">-</span>
+                    </div>
+                    <div class="ticket-row">
+                        <span class="ticket-label">Arrival:</span>
+                        <span class="ticket-value" id="ticket-start">-</span>
+                    </div>
+                    <div class="ticket-row">
+                        <span class="ticket-label">Departure:</span>
+                        <span class="ticket-value" id="ticket-end">-</span>
+                    </div>
+                    <div class="ticket-row" id="payment-receipt-row" style="display: none; border-top:1px solid var(--border-color); padding-top: 0.6rem; margin-top: 0.4rem">
+                        <span class="ticket-label">Amount Paid:</span>
+                        <span class="ticket-value" id="ticket-amount" style="color:var(--accent-teal)">-</span>
+                    </div>
+                </div>
+
+                <div class="btn-container" style="display:flex;gap:1rem;width:100%;margin-top:1rem">
+                    <button onclick="window.print()" class="btn-secondary" style="flex:1">🖨️ Print Receipt</button>
+                    <a href="dashboard.html" class="btn-primary" style="flex:1;text-align:center">Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-content">
+            <div class="footer-title">ParkPilot – Smart Parking Reservation System</div>
+            <div class="footer-dev">Developed By: Shravani & Jitesh</div>
+            <div class="footer-copyright">© 2026 ParkPilot. All Rights Reserved.</div>
+        </div>
+    </footer>
+
+    <script src="js/auth.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", async () => {
+            checkAuthentication();
+
+            const params = new URLSearchParams(window.location.search);
+            const id = params.get("id");
+
+            if (id) {
+                try {
+                    const res = await fetch(`${API_BASE}/reservations/${id}`, { headers: getAuthHeaders() });
+                    const result = await res.json();
+
+                    if (result.success) {
+                        const data = result.data;
+                        document.getElementById("ticket-id").innerText = `#RES-${data.id}`;
+                        document.getElementById("ticket-location").innerText = data.parkingLotName;
+                        document.getElementById("ticket-slot").innerText = data.slotNumber;
+                        document.getElementById("ticket-start").innerText = formatDateTime(data.startTime);
+                        document.getElementById("ticket-end").innerText = formatDateTime(data.endTime);
+                        
+                        const statusEl = document.getElementById("ticket-status");
+                        statusEl.innerText = data.reservationStatus;
+                        
+                        let badgeClass = "badge-warning";
+                        if (data.reservationStatus === 'CONFIRMED') badgeClass = "badge-success";
+                        if (data.reservationStatus === 'CANCELLED') badgeClass = "badge-danger";
+                        if (data.reservationStatus === 'COMPLETED') badgeClass = "badge-info";
+                        statusEl.className = `badge ${badgeClass}`;
+
+                        // Set QR path
+                        if (data.qrCodePath) {
+                            document.getElementById("ticket-qr").src = "/" + data.qrCodePath;
+                        }
+
+                        // Load receipt payment if confirmed/completed
+                        if (data.reservationStatus === 'CONFIRMED' || data.reservationStatus === 'COMPLETED') {
+                            loadReceiptPayment(data.id);
+                        }
+                    } else {
+                        showToast("Failed to load ticket details", "error");
+                    }
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+        });
+
+        async function loadReceiptPayment(resId) {
+            try {
+                const res = await fetch(`${API_BASE}/payments/reservation/${resId}`, { headers: getAuthHeaders() });
+                const result = await res.json();
+                if (result.success) {
+                    document.getElementById("payment-receipt-row").style.display = "flex";
+                    document.getElementById("ticket-amount").innerText = `₹${result.data.amount.toFixed(2)} (${result.data.paymentMethod})`;
+                }
+            } catch (err) {
+                console.error("Failed to load invoice receipt info: ", err);
+            }
+        }
+
+        function formatDateTime(isoStr) {
+            if (!isoStr) return "-";
+            const date = new Date(isoStr);
+            return date.toLocaleString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            });
+        }
+    </script>
+</body>
+</html>

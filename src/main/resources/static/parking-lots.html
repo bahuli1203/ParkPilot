@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Parking – ParkPilot</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+    <header>
+        <div class="navbar">
+            <a href="dashboard.html" class="logo">Park<span>Pilot</span></a>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="parking-lots.html">Search Parking</a></li>
+                <li><a href="booking-history.html">My Bookings</a></li>
+                <li><button onclick="clearSession()" class="btn-secondary" style="border-color:#ef4444;color:#ef4444">Log Out</button></li>
+            </ul>
+        </div>
+    </header>
+
+    <div class="dashboard-wrapper">
+        <div class="section-card">
+            <div class="section-header">
+                <h2>Find Parking Lots</h2>
+                <p style="color:var(--text-secondary)">Search by name, address, or city to check active slot availability</p>
+            </div>
+            
+            <div class="search-bar">
+                <input type="text" id="lot-search-input" placeholder="Search by name, street address, or city (e.g. Mumbai)...">
+                <button class="btn-primary" id="lot-search-btn" style="padding:0.75rem 2.5rem">Search Lots</button>
+            </div>
+
+            <div class="lots-grid" id="lots-container">
+                <!-- Dynamically Populated Lots -->
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-content">
+            <div class="footer-title">ParkPilot – Smart Parking Reservation System</div>
+            <div class="footer-dev">Developed By: Shravani & Jitesh</div>
+            <div class="footer-copyright">© 2026 ParkPilot. All Rights Reserved.</div>
+        </div>
+    </footer>
+
+    <script src="js/auth.js"></script>
+    <script src="js/parking.js"></script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Process Payment – ParkPilot</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/auth.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <style>
+        .invoice-card {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            margin-bottom: 1.5rem;
+        }
+        .invoice-header {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--accent-navy);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .invoice-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="navbar">
+            <a href="dashboard.html" class="logo">Park<span>Pilot</span></a>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="parking-lots.html">Search Parking</a></li>
+                <li><a href="booking-history.html">My Bookings</a></li>
+                <li><button onclick="clearSession()" class="btn-secondary" style="border-color:#ef4444;color:#ef4444">Log Out</button></li>
+            </ul>
+        </div>
+    </header>
+
+    <!-- Loading Spinner -->
+    <div id="loader" class="spinner-container" style="display: none;">
+        <div class="spinner"></div>
+    </div>
+
+    <main class="auth-container" style="display:grid; grid-template-columns: 1fr 1fr; max-width: 1000px; margin: 3rem auto; gap: 2rem; align-items: start;">
+        <!-- Left: Summary Invoice Card -->
+        <div class="section-card">
+            <div class="section-header">
+                <h2>Booking Invoice Summary</h2>
+            </div>
+            
+            <div class="invoice-card">
+                <div class="invoice-header">Slot Booking Reservation</div>
+                <div class="invoice-item">
+                    <span style="color:var(--text-secondary)">Parking Lot:</span>
+                    <strong id="invoice-lot-name">-</strong>
+                </div>
+                <div class="invoice-item">
+                    <span style="color:var(--text-secondary)">Slot Number:</span>
+                    <strong id="invoice-slot-number">-</strong>
+                </div>
+                <div class="invoice-item">
+                    <span style="color:var(--text-secondary)">Check-in:</span>
+                    <span id="invoice-start-time" style="font-weight:500">-</span>
+                </div>
+                <div class="invoice-item">
+                    <span style="color:var(--text-secondary)">Check-out:</span>
+                    <span id="invoice-end-time" style="font-weight:500">-</span>
+                </div>
+            </div>
+
+            <div class="invoice-card" style="background-color: var(--bg-secondary); border-color: var(--accent-teal)">
+                <div class="invoice-item" style="font-size:1.1rem">
+                    <strong>Total Fare (Calculated):</strong>
+                    <strong id="invoice-amount" style="color:var(--accent-teal)">₹0.00</strong>
+                </div>
+                <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:0.4rem">
+                    Note: Base parking fare is ₹100.00 per hour.
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Credit Card Payment Form -->
+        <div class="section-card" id="payment-details-card">
+            <div class="section-header">
+                <h2>Card Payment Details</h2>
+            </div>
+            <form id="payment-form">
+                <div class="form-group">
+                    <label for="paymentMethod">Payment Method</label>
+                    <select id="paymentMethod">
+                        <option value="CREDIT_CARD">Credit Card</option>
+                        <option value="DEBIT_CARD">Debit Card</option>
+                        <option value="UPI">UPI / Mock Pay</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="cardName">Cardholder Name</label>
+                    <input type="text" id="cardName" placeholder="John Doe" required>
+                </div>
+                <div class="form-group">
+                    <label for="cardNumber">Card Number</label>
+                    <input type="text" id="cardNumber" placeholder="1111-2222-3333-4444" minlength="16" maxlength="19" required>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+                    <div class="form-group">
+                        <label for="cardExpiry">Expiration Date</label>
+                        <input type="text" id="cardExpiry" placeholder="MM/YY" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="cardCvv">CVV Code</label>
+                        <input type="password" id="cardCvv" placeholder="•••" minlength="3" maxlength="4" required>
+                    </div>
+                </div>
+                
+                <div style="border-top:1px solid var(--border-color);padding-top:1rem;margin-top:1.5rem;display:flex;justify-content:space-between;align-items:center">
+                    <div>
+                        <span style="font-size:0.85rem;color:var(--text-secondary)">Payable:</span>
+                        <h3 id="summary-total" style="color:var(--accent-teal)">₹0.00</h3>
+                    </div>
+                    <button type="submit" class="btn-primary" style="padding:0.75rem 2.5rem">Pay & Confirm</button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <div class="footer-title">ParkPilot – Smart Parking Reservation System</div>
+            <div class="footer-dev">Developed By: Shravani & Jitesh</div>
+            <div class="footer-copyright">© 2026 ParkPilot. All Rights Reserved.</div>
+        </div>
+    </footer>
+
+    <script src="js/auth.js"></script>
+    <script src="js/payment.js"></script>
+</body>
+</html>
